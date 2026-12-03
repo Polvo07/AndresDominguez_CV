@@ -21,6 +21,7 @@ Import this repo in Vercel (Next.js is detected automatically). After the first 
 Changes from the template:
 
 - Personal data, photo, and AD favicon/app icon.
+- Redesigned link preview image (`src/app/opengraph-image.tsx`): teal card with your cut-out photo on a muted teal backdrop, text large enough to stay readable as a LinkedIn or WhatsApp thumbnail. The role line and tagline come from `preview` in `resume-data.ts`; the photo is `src/data/avatar-cutout.png` (swap the file to change it, keep the 3:4 ratio).
 - New Certifications section (`src/app/components/certifications.tsx`), also included in the text and markdown versions and in `pnpm verify`.
 - Next.js upgraded to 16.4.6 (fixes GHSA-rhh4-g77r-r9qj and GHSA-vvgp-ww4w-46vf); removed the now-stale `pnpm-workspace.yaml` exclusions.
 - Removed the unused X (Twitter) icon and the template author's screenshot.

@@ -12,49 +12,40 @@ export const size = {
 
 export const contentType = "image/png";
 
-const colors = { bg: "#fafaf8", ink: "#1a1815", body: "#4a4744" };
-
-const avatarSignatures = {
-  "image/jpeg": [0xff, 0xd8, 0xff],
-  "image/png": [0x89, 0x50, 0x4e, 0x47],
+// Palette: deep teal card, muted teal photo backdrop, cream text, peach accent
+// (the accent echoes the skin tone, teal is its complement).
+const colors = {
+  bg: "#0f2c33",
+  ink: "#f3ead8",
+  muted: "#a9bdb9",
+  accent: "#f0a27a",
+  photoTop: "#7ba5a4",
+  photoBottom: "#4c7a7e",
 };
 
-async function readAvatar() {
-  const [path] = RESUME_DATA.avatar.src.split("?");
-  const media = path.match(
-    /(?<name>[^/]+)\.(?<hash>[^./]+)\.(?<extension>[^./]+)$/
-  )?.groups;
-  if (!media) {
-    throw new Error(
-      `The avatar ${RESUME_DATA.avatar.src} is not imported from an image file directly in src/data, so the OG image can't draw it.`
-    );
-  }
-  const file = `src/data/${media.name}.${media.extension}`;
-  const bytes = await readFile(join(process.cwd(), file));
-  const [type] =
-    Object.entries(avatarSignatures).find(([, signature]) =>
-      signature.every((byte, index) => bytes[index] === byte)
-    ) ?? [];
-  if (!type) {
-    throw new Error(
-      `${file} is not a JPEG or PNG, so the OG image can't draw it.`
-    );
-  }
-  return `data:${type};base64,${bytes.toString("base64")}`;
-}
+const read = (...segments: string[]) =>
+  readFile(join(process.cwd(), ...segments));
 
 const readGeist = (file: string) =>
-  readFile(
-    join(process.cwd(), "node_modules/geist/dist/fonts/geist-sans", file)
-  );
+  read("node_modules/geist/dist/fonts/geist-sans", file);
 
 export default async function Image() {
-  const [avatar, geistRegular, geistBold] = await Promise.all([
-    readAvatar(),
+  const [cutout, geistLight, geistRegular, geistSemiBold] = await Promise.all([
+    read("src/data/avatar-cutout.png"),
+    readGeist("Geist-Light.ttf"),
     readGeist("Geist-Regular.ttf"),
-    readGeist("Geist-Bold.ttf"),
+    readGeist("Geist-SemiBold.ttf"),
   ]);
-  const currentRole = getCurrentRole(RESUME_DATA.work);
+  const photo = `data:image/png;base64,${cutout.toString("base64")}`;
+
+  const role =
+    RESUME_DATA.preview?.role ?? getCurrentRole(RESUME_DATA.work)?.title ?? "";
+  const tagline = RESUME_DATA.preview?.tagline ?? RESUME_DATA.about;
+  const [first, ...rest] = RESUME_DATA.name.split(" ");
+  const nameLines =
+    rest.length >= 3
+      ? [`${first} ${rest[0]}`, rest.slice(1).join(" ")]
+      : [RESUME_DATA.name];
 
   return new ImageResponse(
     <div
@@ -63,74 +54,111 @@ export default async function Image() {
         width: "100%",
         height: "100%",
         display: "flex",
-        alignItems: "center",
-        justifyContent: "center",
+        justifyContent: "space-between",
+        padding: "80px",
         fontFamily: "Geist",
+        color: colors.ink,
       }}
     >
       <div
         style={{
           display: "flex",
           flexDirection: "column",
-          alignItems: "center",
-          justifyContent: "center",
-          textAlign: "center",
+          justifyContent: "space-between",
+          width: "640px",
+        }}
+      >
+        <div
+          style={{
+            display: "flex",
+            alignItems: "center",
+            fontSize: "23px",
+            color: colors.muted,
+          }}
+        >
+          <div
+            style={{
+              width: "12px",
+              height: "12px",
+              borderRadius: "6px",
+              background: colors.accent,
+              marginRight: "14px",
+            }}
+          />
+          {role}
+        </div>
+
+        <div style={{ display: "flex", flexDirection: "column" }}>
+          {nameLines.map((line) => (
+            <div
+              key={line}
+              style={{
+                fontSize: "69px",
+                fontWeight: 600,
+                lineHeight: 1.04,
+                letterSpacing: "-0.035em",
+              }}
+            >
+              {line}
+            </div>
+          ))}
+          <div
+            style={{
+              fontSize: "29px",
+              fontWeight: 300,
+              lineHeight: 1.3,
+              letterSpacing: "-0.01em",
+              color: colors.muted,
+              marginTop: "24px",
+              maxWidth: "560px",
+            }}
+          >
+            {tagline}
+          </div>
+        </div>
+
+        <div
+          style={{
+            fontSize: "26px",
+            fontWeight: 600,
+            letterSpacing: "-0.01em",
+            color: colors.accent,
+          }}
+        >
+          {new URL(RESUME_DATA.siteUrl).host}
+        </div>
+      </div>
+
+      <div
+        style={{
+          display: "flex",
+          width: "354px",
+          height: "470px",
+          borderRadius: "32px",
+          overflow: "hidden",
+          backgroundImage: `radial-gradient(circle at 50% 0%, ${colors.photoTop}, ${colors.photoBottom})`,
         }}
       >
         {/* biome-ignore lint/performance/noImgElement: ImageResponse context requires img element */}
         <img
-          src={avatar}
+          src={photo}
           alt={RESUME_DATA.name}
           style={{
-            width: "150px",
-            height: "150px",
-            borderRadius: "10%",
-            marginBottom: "2rem",
+            width: "372px",
+            height: "494px",
+            marginLeft: "-9px",
+            objectFit: "cover",
+            objectPosition: "top",
           }}
         />
-        <div
-          style={{
-            fontSize: "3rem",
-            fontWeight: 700,
-            color: colors.ink,
-          }}
-        >
-          {RESUME_DATA.name}
-        </div>
-        {currentRole && (
-          <div
-            style={{
-              fontSize: "1.75rem",
-              color: colors.ink,
-              marginTop: "0.5rem",
-            }}
-          >
-            {currentRole.title}
-          </div>
-        )}
-        <div
-          style={{
-            fontSize: "1.5rem",
-            color: colors.body,
-            maxWidth: "600px",
-            lineHeight: "1.4",
-            marginTop: "1rem",
-          }}
-        >
-          {RESUME_DATA.about}
-        </div>
-        <div
-          style={{ fontSize: "1rem", color: colors.body, marginTop: "2rem" }}
-        >
-          {new URL(RESUME_DATA.siteUrl).host}
-        </div>
       </div>
     </div>,
     {
       ...size,
       fonts: [
+        { name: "Geist", data: geistLight, weight: 300, style: "normal" },
         { name: "Geist", data: geistRegular, weight: 400, style: "normal" },
-        { name: "Geist", data: geistBold, weight: 700, style: "normal" },
+        { name: "Geist", data: geistSemiBold, weight: 600, style: "normal" },
       ],
     }
   );

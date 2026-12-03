@@ -40,6 +40,13 @@ export interface Project {
   link?: string;
 }
 
+export interface PreviewCard {
+  /** Small line above the name on the link preview image. */
+  role: string;
+  /** One short sentence under the name. */
+  tagline: string;
+}
+
 export interface ResumeData {
   name: string;
   location: string;
@@ -59,4 +66,5 @@ export interface ResumeData {
   certifications: CertificationEntry[];
   skills: string[];
   projects: Project[];
+  preview?: PreviewCard;
 }

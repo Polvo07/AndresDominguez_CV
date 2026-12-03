@@ -119,6 +119,10 @@ export const RESUME_DATA: ResumeData = {
     "Spanish (native)",
     "English C1",
   ],
+  preview: {
+    role: "Multimedia Engineering Student",
+    tagline: "Software, data and cybersecurity, measured against real data.",
+  },
   projects: [
     {
       title: "Colombian Public Spending on Technology",
